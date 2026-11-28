@@ -1,5 +1,7 @@
 # Book Recommendation App
 
+Netlify builds the frontend for `bookrecsapp`. Google Cloud project `carbide-primer-450918-b6` hosts the API in `us-central1`. The release image path is `us-central1-docker.pkg.dev/carbide-primer-450918-b6/bookrec/api`.
+
 ## Overview
 The Book Recommendation App is a full-stack application that provides personalized book recommendations based on user preferences. Users can choose recommendations by selecting genres or describing the kind of books they are interested in, and the app will generate recommendations using machine learning and backend services. The app includes a carousel feature displaying various book covers and offers a final selection of books based on user choices.
 
