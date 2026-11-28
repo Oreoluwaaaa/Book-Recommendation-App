@@ -5,49 +5,38 @@ import { fetchRecommendationsByGenre, fetchRecommendationsByDescription } from "
 
 const Recommendations = () => {
     //get context and history
-    const {data} = useFormContext();
+    const {data, setData} = useFormContext();
     const history = useHistory();
 
     //get indices and initialise recommendedBooks
     const [recommendedBooks, setRecommendedBooks] = useState([]);
-    const chosen = data.chosenIndices
+    const [error, setError] = useState(false);
+    const [choices, setChoices] = useState(["", "", ""]);
 
-    //update the context on click
     const handle = (event) => {
-        const choice = event.target.value;  
-        const selectedBook = recommendedBooks.find(book => book.title === choice);  
-        if (selectedBook) {
-            chosen[parseInt(event.target.name)] = selectedBook.index;  
-        }
-        console.log(data);
-        
+        const position = Number(event.target.name);
+        const value = event.target.value;
+        setChoices(previous => previous.map((choice, i) => i === position ? value : choice));
     };
 
     const handleNext = () => {
+        setData(previous => ({ ...previous, chosenIndices: choices.map(Number) }));
         history.push("/final-recommendations");  
     };
 
     //get recommendations from api
     useEffect(() => {
-        const userGenre = data.genreInputData; 
-        const userDesc = data.descInputData;
-        
-        if(userDesc !== ""){
-            console.log(userDesc)
-            fetchRecommendationsByDescription(userDesc)
-                .then(recommendations => setRecommendedBooks(recommendations))
-                .catch(err => console.error("Error fetching recommendations by description", err));
-        }
-        else{
-            fetchRecommendationsByGenre(userGenre)
-                .then(recommendations => setRecommendedBooks(recommendations))
-                .catch(err => console.error("Error fetching recommendations by genre", err));
-        
-        }
-    }, [data]);
+        let active = true;
+        const request = data.descInputData
+            ? fetchRecommendationsByDescription(data.descInputData)
+            : fetchRecommendationsByGenre(data.genreInputData);
+        request.then(books => { if (active) setRecommendedBooks(books); })
+               .catch(() => { if (active) setError(true); });
+        return () => { active = false; };
+    }, [data.descInputData, data.genreInputData]);
 
-
-    console.log(recommendedBooks)
+    if (error) return <p role="alert">Recommendations are unavailable. Please try again later.</p>;
+    if (!recommendedBooks.length) return <p role="status">Loading recommendations…</p>;
 
     return (
         <div className="recommendations">
@@ -61,14 +50,14 @@ const Recommendations = () => {
                   {[...Array(3)].map((_, index) => (
                     <div key={`chosen${index}`}>
                       <select
-                        id="chosenIndices"
+                        aria-label={`Book choice ${index + 1}`}
                         name={`${index}`}
-                        value={chosen[`genre${index}`]}
+                        value={choices[index]}
                         onChange={handle}
                       >
-                        <option key={"none"} value={"none"}></option>
+                        <option value="">Choose a book</option>
                         {recommendedBooks.map((element, i) => (
-                          <option key={i} value={element.title}>
+                          <option key={i} value={element.index}>
                             {element.title}
                           </option>
                         ))}
@@ -76,7 +65,7 @@ const Recommendations = () => {
                     </div>
                   ))}
                 </form>
-                <button id="genre-button" type="button" onClick={handleNext}>
+                <button id="genre-button" type="button" disabled={choices.includes("")} onClick={handleNext}>
                   GET RECS!
                 </button>
               </div>

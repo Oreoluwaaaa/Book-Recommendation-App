@@ -31,63 +31,39 @@ The Book Recommendation App is a full-stack application that provides personaliz
 - **Styling**: CSS with responsive design
 
 ## Folder Structure
-```plaintext
-book_recommendation_app/
-├── book_back_end/
-│   ├── app.py              # Main backend API
-│   ├── books.csv           # Book data in CSV format
-│   ├── desc_embeddings.npy # Embeddings for descriptions
-│   └── recSystem.py        # Recommendation logic
-├── book_ux/
-│   ├── src/
-│   │   ├── components/     # React components (UI elements)
-│   │   ├── context/        # Context management files
-│   │   ├── hooks/          # Custom hooks
-│   │   ├── App.js          # Main React application
-│   │   ├── api.js          # Axios API calls to backend
-│   │   ├── index.css       # CSS styles
-│   │   └── index.js        # React DOM render
-```
+
+- `book_ux/` contains the React app and npm lockfile.
+- `book_backend/` contains Flask, the Dockerfile and `data/` with the catalog, ordered book IDs, embeddings and checksums.
+- `project_files/` and `rawdata/` contain the original research. Production uses the artifacts in `book_backend/data/`.
 
 ## Installation
-### Prerequisites
-- [React.js](https://nodejs.org/) (for React frontend)
-- [Python 3](https://www.python.org/) and \`pip\` (for Flask backend)
 
-### Setup Instructions
-1. **Clone the repository**:
-   ```shell
-   git clone https://github.com/your-username/book-recommendation-app.git
-   cd book_recommendation_app
-2. **Backend Setup**:
-    Navigate to the \`book_backend\` directory:
-    ```shell
-     cd book_backend
-    ```
-   Install Python dependencies:
-   ```bash
-    pip install -r requirements.txt
-    ```
-    Run the Flask app:
-    ```bash
-    python app.py
-    ```
+From the repository root, build and run the API locally:
 
-3. **Frontend Setup**:
-    Navigate to the \`book_ux\` directory:
-    ```bash
-    cd ../book_ux
-    ```
-    Install Node dependencies:
-    ```bash
-     npm install
-    ```
-   Start the React app:
-    ```bash
-    npm run start
-    ```
+```sh
+docker build --build-arg SOURCE_SHA="$(git rev-parse HEAD)" -t bookrec-api book_backend
+docker run --rm -p 8080:8080 bookrec-api
+```
 
-4. Open the app in a web browser at ````http://localhost:3000/````
+For Python development, create a Python 3.12 virtual environment, install `book_backend/requirements.txt`, and run `python book_backend/app.py`. The first native run needs the pinned MiniLM model in the Hugging Face cache or network access. The container packages the model at build time.
+
+Start the frontend in another terminal:
+
+```sh
+cd book_ux
+npm ci
+npm start
+```
+
+Open `http://localhost:3000`. Local requests default to `http://localhost:8080`. Netlify reads the production build command, output directory, SPA routing and API URL from `netlify.toml`. Set `REACT_APP_API_URL` for a preview build and `BOOKREC_PREVIEW_ORIGIN` on its candidate API to the exact preview origin.
+
+Regenerate serving data after a catalog or encoder change with `python book_backend/catalog.py`. Commit the CSV, matrix, and manifest together. Run `python book_backend/smoke_test.py` to check the release offline after the model is available. The build and API both validate the artifact hashes and ordered IDs.
+
+## Release and rollback
+
+Build the frontend and backend from the same clean commit. For Cloud Build use `cloudbuild.yaml` with a writable Artifact Registry image path as `_IMAGE` and the full commit as `_SOURCE_SHA`. Deploy the resulting image by digest to a tagged, zero-traffic Cloud Run revision. Check the candidate with a Netlify preview before assigning traffic or publishing the production frontend. Confirm the actual service URL matches the production setting in `netlify.toml`.
+
+Record the prior Netlify published deploy ID, Cloud Run traffic split and image digest before cutover. Restore the recorded traffic split and republish the prior Netlify deploy if verification fails. Keep the historical repositories until a working rollback has been exercised.
 
 ## Usage
 1. **User Info Entry**: Enter your name and email to start.

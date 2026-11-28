@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gcloudignore
+book_ux/
+project_files/
+rawdata/
+**/.venv/
+**/__pycache__/
+**/.DS_Store
+**/.env*

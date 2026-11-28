@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'https://bookrecapp-828928847764.us-central1.run.app'; 
+const API_URL = (process.env.REACT_APP_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 export const fetchRecommendationsByDescription = async (description) => {
     try {

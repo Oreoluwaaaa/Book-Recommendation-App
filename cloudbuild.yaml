@@ -1,0 +1,4 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --build-arg, 'SOURCE_SHA=${_SOURCE_SHA}', -t, '${_IMAGE}:${_SOURCE_SHA}', book_backend]
+images: ['${_IMAGE}:${_SOURCE_SHA}']
