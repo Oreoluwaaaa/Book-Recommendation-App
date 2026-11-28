@@ -1,0 +1,12 @@
+[build]
+  base = "book_ux"
+  command = "npm run build"
+  publish = "build"
+
+[context.production.environment]
+  REACT_APP_API_URL = "https://bookrecapp-828928847764.us-central1.run.app"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
